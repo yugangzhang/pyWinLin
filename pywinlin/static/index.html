@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pyWinLin · file transfer</title>
+<link rel="stylesheet" href="/static/style.css?v=__V__">
+</head>
+<body>
+<header class="top">
+  <div class="brand">pyWinLin <span class="subtle" id="host"></span></div>
+  <div class="people" id="people" title="Who is on pyWinLin now"></div>
+  <div class="me">👤 <span id="me">__ME__</span>
+    <form method="post" action="/logout" class="inline"><button class="link" type="submit">Sign out</button></form>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="side">
+    <h3>Places</h3>
+    <ul id="roots" class="places"></ul>
+    <h3>Bookmarks <button class="link small" id="bm-add" title="Bookmark this folder">+ this folder</button></h3>
+    <ul id="bookmarks" class="places"></ul>
+    <h3>Recent</h3>
+    <ul id="recent" class="places"></ul>
+    <div class="help">
+      <b>Tips</b><br>
+      Drag files or folders from Windows Explorer onto the list (or onto a folder row) to upload.<br>
+      Double-click a folder to open it, a file to download it.<br>
+      Keys: <kbd>Del</kbd> delete · <kbd>F2</kbd> rename · <kbd>Backspace</kbd> up · <kbd>Ctrl</kbd>+<kbd>A</kbd> all.
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="pathbar">
+      <button class="btn icon" id="back" title="Back (Alt+←)">←</button>
+      <button class="btn icon" id="up" title="Parent folder (Backspace)">↑</button>
+      <button class="btn icon" id="refresh" title="Refresh (F5)">⟳</button>
+      <div class="crumbs" id="crumbs" title="Click to type a path"></div>
+      <input id="pathinput" class="pathinput hidden" spellcheck="false" autocomplete="off">
+      <input id="filter" class="filter" placeholder="Filter…" spellcheck="false" autocomplete="off">
+    </div>
+    <div class="toolbar">
+      <button class="btn primary" id="up-files">⬆ Upload files</button>
+      <button class="btn primary" id="up-folder">⬆ Upload folder</button>
+      <button class="btn" id="download" disabled>⬇ Download</button>
+      <button class="btn hidden" id="download-to" disabled title="Save into a folder on this computer, keeping the folder tree (no zip)">⬇ Download to folder…</button>
+      <span class="sep"></span>
+      <button class="btn" id="mkdir">📁 New folder</button>
+      <button class="btn" id="rename" disabled>Rename</button>
+      <button class="btn" id="move" disabled>Move to…</button>
+      <button class="btn danger" id="delete" disabled>Delete</button>
+      <button class="btn" id="size" disabled title="Total size of the selection">Σ Size</button>
+      <span class="grow"></span>
+      <label class="check"><input type="checkbox" id="hidden"> hidden files</label>
+      <input type="file" id="pick-files" multiple class="hidden">
+      <input type="file" id="pick-folder" webkitdirectory directory multiple class="hidden">
+    </div>
+
+    <div class="listwrap" id="listwrap">
+      <table class="files" id="files">
+        <thead><tr>
+          <th class="c-check"><input type="checkbox" id="all" title="Select all"></th>
+          <th data-sort="name" class="c-name">Name</th>
+          <th data-sort="size" class="c-size">Size</th>
+          <th data-sort="mtime" class="c-date">Modified</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty hidden" id="empty">This folder is empty. Drop files here to upload.</div>
+      <div class="drop hidden" id="drop"><div>Drop to upload into<br><b id="drop-to"></b></div></div>
+    </div>
+    <div class="status" id="status"></div>
+
+    <section class="transfers" id="transfers">
+      <div class="thead">
+        <b>Transfers</b>
+        <span id="t-summary" class="subtle"></span>
+        <span class="grow"></span>
+        <label title="What to do when a file of the same name is already there. Skip if identical = same size and date (handy to continue a big folder upload).">If it exists:
+          <select id="policy">
+            <option value="skip_same" title="same size and date: skip; otherwise overwrite">skip if identical</option>
+            <option value="overwrite">overwrite</option>
+            <option value="skip">skip</option>
+            <option value="rename">keep both</option>
+          </select></label>
+        <label title="Files sent at the same time">Parallel
+          <select id="parallel"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>6</option></select></label>
+        <button class="btn small" id="t-pause">Pause</button>
+        <button class="btn small" id="t-retry" title="Retry the failed transfers">Retry failed</button>
+        <button class="btn small" id="t-cancel">Cancel all</button>
+        <button class="btn small" id="t-clear">Clear finished</button>
+        <button class="btn small icon" id="t-toggle" title="Show / hide the list">▾</button>
+      </div>
+      <div class="overall"><div class="bar"><div id="t-bar"></div></div></div>
+      <div class="tlist" id="t-list"></div>
+    </section>
+  </main>
+</div>
+
+<div class="modal hidden" id="modal"><div class="card">
+  <h2 id="m-title"></h2><div id="m-text" class="m-text"></div>
+  <input id="m-input" class="hidden" spellcheck="false" autocomplete="off">
+  <div class="m-buttons"><button class="btn" id="m-cancel">Cancel</button><button class="btn primary" id="m-ok">OK</button></div>
+</div></div>
+<div class="toast hidden" id="toast"></div>
+<iframe name="dl" id="dl" class="hidden" title="downloads"></iframe>
+<script src="/static/app.js?v=__V__"></script>
+</body>
+</html>

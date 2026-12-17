@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+#
+# pyWinLin: WinSCP-like file transfer in the browser (Windows desktop <-> this server).
+#
+#   ./run 5909 PASSWORD        # http://<this-host>:5909 from any machine on the network
+#   ./run 5909                 # the same, password prompted
+#   ./run                      # this machine only, no password: http://127.0.0.1:5909 (ssh tunnel)
+#   ./run 5909 PASSWORD --root /data/x --root /tmp/y     # other browsable folders
+#
+# Browsable folders: --root (repeatable), else $PYWINLIN_ROOTS (colon separated),
+# else your home. Only the password's SHA-256 reaches the
+# app (PYWINLIN_PASSWORD_HASH). PYWINLIN_HOST overrides the address (default
+# 0.0.0.0 when a port is given); PYWINLIN_PYTHON picks the Python. Ctrl-C stops it.
+# Machine-specific settings (e.g. PYWINLIN_PYTHON, PYWINLIN_ROOTS) can go in an
+# untracked file ./run.local, which is sourced if present.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")"
+# shellcheck disable=SC1091
+[ -f ./run.local ] && . ./run.local
+PY="${PYWINLIN_PYTHON:-python3}"
+[ -x "$PY" ] || PY="$(command -v python3)"
+
+if [ $# -eq 0 ] || [[ "$1" == -* ]]; then
+    exec "$PY" -m pywinlin --host 127.0.0.1 "$@"
+fi
+
+PORT="$1"
+shift
+if ! [[ "$PORT" =~ ^[0-9]+$ ]] || (( PORT < 1024 || PORT > 65535 )); then
+    echo "Usage: ./run [PORT [PASSWORD]] [--root DIR ...]   (PORT 1024-65535, got '$PORT')" >&2
+    exit 1
+fi
+if [ $# -ge 1 ] && [[ "$1" != -* ]]; then
+    PASSWORD="$1"
+    shift
+else
+    read -r -s -p "Password for pyWinLin: " PASSWORD
+    echo
+fi
+[ -n "$PASSWORD" ] || { echo "a password is needed" >&2; exit 1; }
+PYWINLIN_PASSWORD_HASH="$(printf %s "$PASSWORD" | sha256sum | cut -d' ' -f1)"
+export PYWINLIN_PASSWORD_HASH
+unset PASSWORD
+HOST="${PYWINLIN_HOST:-0.0.0.0}"
+echo "pyWinLin: http://$(hostname -s 2>/dev/null || hostname):$PORT  (Ctrl-C stops it)"
+exec "$PY" -m pywinlin --host "$HOST" --port "$PORT" "$@"
